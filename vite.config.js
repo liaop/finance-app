@@ -6,6 +6,20 @@ import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      onwarn(warning, warn) {
+        if (
+          warning.code === 'COMMENT_ANCHOR_NOT_FOUND' ||
+          (warning.message &&
+            warning.message.includes('contains an annotation that'))
+        ) {
+          return;
+        }
+        warn(warning);
+      },
+    },
+  },
   plugins: [
     vue(),
     // 自动导入 Vue 相关 API，如 ref, reactive 等
@@ -24,5 +38,19 @@ export default defineConfig({
       // 你还可以配置其他别名，例如：
       // '@components': path.resolve(__dirname, './src/components'), // [reference:5]
     },
-  }
+  },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:80',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''), // /api/user → /user
+      },
+    }
+  },
+  noExternal: [
+    '@microsoft/applicationinsights-web',
+    '@microsoft/applicationinsights-core-js',
+    '@microsoft/applicationinsights-react-js',
+  ],
 })

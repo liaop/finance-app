@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { useUserStore } from '@/stores/user'
 import { ElMessage } from 'element-plus'
 
 const request = axios.create({
@@ -10,9 +9,9 @@ const request = axios.create({
 // 请求拦截器：自动携带 Token
 request.interceptors.request.use(
   (config) => {
-    const userStore = useUserStore()
-    if (userStore.token) {
-      config.headers.Authorization = `Bearer ${userStore.token}`
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
     }
     return config
   },
@@ -23,12 +22,12 @@ request.interceptors.request.use(
 request.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    const msg = error.response?.data?.message || error.message || '网络错误'
+    const msg = error.response?.data?.message || error.response?.data?.error || error.message || '网络错误'
     ElMessage.error(msg)
     // 401 时可跳转登录
     if (error.response?.status === 401) {
-      const userStore = useUserStore()
-      userStore.logout()
+      localStorage.removeItem('token')
+      // 在应用中统一由页面或路由守卫清理 Pinia 状态；此处直接跳转登录页面
       window.location.href = '/auth'
     }
     return Promise.reject(error)

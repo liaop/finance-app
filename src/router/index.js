@@ -3,6 +3,13 @@ import { useUserStore } from '@/stores/user'
 
 const routes = [
   {
+    path: '/',
+    redirect: () => {
+      const userStore = useUserStore()
+      return userStore.isLoggedIn ? '/dashboard' : '/auth'
+    },
+  },
+  {
     path: '/auth',
     name: 'Auth',
     component: () => import('@/views/Auth.vue'),
@@ -14,6 +21,24 @@ const routes = [
     component: () => import('@/views/Dashboard.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: '/ledgers/create',
+    name: 'CreateLedger',
+    component: () => import('@/views/CreateLedger.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/ledgers/:ledgerId',
+    name: 'LedgerDetails',
+    component: () => import('@/views/LedgerDetails.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/ledgers/:ledgerId/details/create',
+    name: 'CreateLedgerDetail',
+    component: () => import('@/views/CreateLedgerDetail.vue'),
+    meta: { requiresAuth: true },
+  },
   // 其他路由...
 ]
 
@@ -23,17 +48,21 @@ const router = createRouter({
 })
 
 // 导航守卫
-router.beforeEach((to, from, next) => {
+router.beforeEach((to) => {
   const userStore = useUserStore()
   const isLoggedIn = userStore.isLoggedIn
 
-  if (to.meta.requiresAuth && !isLoggedIn) {
-    next('/auth')
-  } else if (to.meta.requiresGuest && isLoggedIn) {
-    next('/dashboard')
-  } else {
-    next()
+  // 根路径根据登录状态重定向
+  if (to.path === '/') {
+    return !isLoggedIn ? '/auth' : '/dashboard'
   }
+  if (to.meta.requiresAuth && !isLoggedIn) {
+    return '/auth'
+  }
+  if (to.meta.requiresGuest && isLoggedIn) {
+    return '/dashboard'
+  }
+  return true
 })
 
 export default router
